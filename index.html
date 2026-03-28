@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PokerBrain.ai — The Hunt Is On</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --black:#0a0a0a;
+  --gold:#C9A84C;
+  --gold-dim:#8a6e2e;
+  --crimson:#8B0000;
+  --crimson-bright:#cc0000;
+  --blue:#1a6bff;
+  --card-red:#cc2200;
+  --text:#e8e8e8;
+  --text-dim:#888;
+  --border:#2a2a2a;
+}
+html{scroll-behavior:smooth}
+body{background:var(--black);color:var(--text);font-family:'Inter',sans-serif;overflow-x:hidden;line-height:1.6}
+h1,h2,h3{font-family:'Playfair Display',serif}
+.mono{font-family:'JetBrains Mono',monospace}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:#0a0a0a}
+::-webkit-scrollbar-thumb{background:var(--gold-dim)}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:1.2rem 3rem;background:linear-gradient(to bottom,rgba(10,10,10,0.95),transparent);backdrop-filter:blur(4px)}
+.nav-logo{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:900;color:var(--gold);letter-spacing:0.05em}
+.nav-logo span{color:var(--text-dim);font-size:0.7rem;display:block;letter-spacing:0.2em;font-family:'JetBrains Mono',monospace}
+.nav-cta{background:var(--gold);color:#000;border:none;padding:0.6rem 1.5rem;font-weight:700;font-size:0.85rem;letter-spacing:0.1em;cursor:pointer;text-decoration:none;transition:all 0.2s;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)}
+.nav-cta:hover{background:#e8b850;transform:translateY(-1px)}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:6rem 2rem 4rem;text-align:center}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(139,0,0,0.12) 0%,transparent 70%),radial-gradient(ellipse 60% 40% at 20% 80%,rgba(201,168,76,0.06) 0%,transparent 60%),#0a0a0a}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(201,168,76,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,0.04) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse at center,black 30%,transparent 80%)}
+.crosshair{position:absolute;width:300px;height:300px;border:1px solid rgba(201,168,76,0.12);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-60%);animation:xhair 20s linear infinite}
+.crosshair::before,.crosshair::after{content:'';position:absolute;background:rgba(201,168,76,0.15)}
+.crosshair::before{width:1px;height:100%;left:50%;top:0}
+.crosshair::after{width:100%;height:1px;top:50%;left:0}
+.crosshair-outer{position:absolute;width:500px;height:500px;border:1px solid rgba(139,0,0,0.08);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-60%);animation:xhair 35s linear infinite reverse}
+@keyframes xhair{to{transform:translate(-50%,-60%) rotate(360deg)}}
+
+/* PLAYING CARDS */
+.royal-flush{display:flex;gap:0.8rem;margin-bottom:3rem;perspective:1200px;position:relative;z-index:2}
+.card{width:70px;height:100px;position:relative;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform 0.7s cubic-bezier(0.4,0,0.2,1)}
+.card.flipped{transform:rotateY(0deg)}
+.card-face,.card-back{position:absolute;inset:0;border-radius:6px;backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:5px}
+.card-face{background:#f5f0e8;border:1px solid #ddd;box-shadow:0 8px 30px rgba(0,0,0,0.8),0 2px 6px rgba(0,0,0,0.5)}
+.card-back{background:linear-gradient(135deg,#1a0000 0%,#2a0a0a 50%,#1a0000 100%);border:1px solid var(--gold-dim);transform:rotateY(180deg);align-items:center;justify-content:center}
+.card-back::after{content:'&#9824;';font-size:2rem;color:var(--gold-dim)}
+.card-rank{font-size:0.75rem;font-weight:700;line-height:1;font-family:'JetBrains Mono',monospace}
+.card-suit-center{font-size:1.8rem;text-align:center;line-height:1}
+.card-rank-bottom{font-size:0.75rem;font-weight:700;line-height:1;text-align:right;transform:rotate(180deg);font-family:'JetBrains Mono',monospace}
+.card.red .card-rank,.card.red .card-rank-bottom,.card.red .card-suit-center{color:var(--card-red)}
+.card.black .card-rank,.card.black .card-rank-bottom,.card.black .card-suit-center{color:#111}
+.card.flipped .card-face{box-shadow:0 8px 30px rgba(0,0,0,0.8),0 2px 6px rgba(0,0,0,0.5),0 0 20px rgba(201,168,76,0.3)}
+
+.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--gold);letter-spacing:0.3em;text-transform:uppercase;margin-bottom:1rem;opacity:0;position:relative;z-index:2}
+.hero-title{font-size:clamp(3.5rem,9vw,7rem);font-weight:900;line-height:0.95;color:#fff;position:relative;z-index:2;opacity:0;letter-spacing:-0.02em}
+.hero-title .gold{color:var(--gold)}
+.hero-sub{font-size:clamp(1rem,2vw,1.2rem);color:var(--text-dim);max-width:550px;margin:1.5rem auto 2.5rem;font-weight:300;line-height:1.8;position:relative;z-index:2;opacity:0}
+.btn-primary{display:inline-block;background:var(--gold);color:#000;padding:1rem 2.8rem;font-size:0.9rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;text-decoration:none;border:none;cursor:pointer;position:relative;z-index:2;transition:all 0.3s;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)}
+.btn-primary:hover{background:#e8b850;transform:translateY(-2px);box-shadow:0 10px 40px rgba(201,168,76,0.4)}
+.hero-cta-wrap{opacity:0;position:relative;z-index:2}
+.scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--text-dim);letter-spacing:0.2em;animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(6px)}}
+
+/* FEAR */
+#fear{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8rem 2rem;position:relative;background:linear-gradient(to bottom,#0a0a0a,#0f0000 40%,#0a0000 70%,#0a0a0a)}
+.fear-statement{font-size:clamp(1.5rem,4vw,2.8rem);font-family:'Playfair Display',serif;text-align:center;max-width:800px;margin:0 auto 4rem;line-height:1.4;color:#fff}
+.fear-statement .highlight{color:#cc0000}
+.scout-ui{width:100%;max-width:720px;background:#0d0d0d;border:1px solid #2a2a2a;border-radius:4px;overflow:hidden;box-shadow:0 20px 80px rgba(0,0,0,0.8),0 0 60px rgba(139,0,0,0.15);margin:0 auto 4rem}
+.scout-titlebar{background:#151515;padding:0.8rem 1.2rem;display:flex;align-items:center;gap:0.8rem;border-bottom:1px solid #222}
+.scout-dot{width:10px;height:10px;border-radius:50%}
+.scout-dot.r{background:#ff4444}
+.scout-dot.y{background:#ffaa00}
+.scout-dot.g{background:#44ff88}
+.scout-title-text{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--text-dim);letter-spacing:0.15em;margin-left:0.5rem}
+.scout-status{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:#44ff88;animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.scout-body{padding:1.2rem}
+.scout-header-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:0.5rem;padding:0.5rem 0.8rem;font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--text-dim);letter-spacing:0.1em;border-bottom:1px solid #1a1a1a;margin-bottom:0.5rem}
+.scout-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:0.5rem;padding:0.6rem 0.8rem;font-family:'JetBrains Mono',monospace;font-size:0.7rem;border-radius:3px;margin-bottom:3px;opacity:0;transition:opacity 0.4s}
+.scout-row.loaded{opacity:1}
+.scout-row.normal{background:#111;color:#aaa}
+.scout-row.good{background:#0a1a0a;color:#4aaa66}
+.scout-row.priority{background:rgba(139,0,0,0.25);border:1px solid rgba(204,0,0,0.5);color:#fff;animation:ppulse 2s ease-in-out infinite}
+@keyframes ppulse{0%,100%{box-shadow:0 0 0 rgba(204,0,0,0)}50%{box-shadow:0 0 20px rgba(204,0,0,0.4),inset 0 0 20px rgba(204,0,0,0.05)}}
+.priority-badge{display:inline-flex;align-items:center;gap:0.3rem;background:var(--crimson-bright);color:#fff;font-size:0.55rem;padding:0.2rem 0.5rem;letter-spacing:0.1em;font-weight:700;animation:blink 1s ease-in-out infinite}
+.fear-sub{text-align:center;font-size:1.1rem;color:var(--text-dim);max-width:600px;margin:0 auto;line-height:1.8}
+.fear-sub strong{color:var(--gold)}
+
+/* CHARACTER */
+#character{min-height:80vh;display:flex;align-items:center;padding:8rem 2rem;position:relative;overflow:hidden}
+.character-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6rem;align-items:center}
+.character-visual{position:relative;display:flex;align-items:center;justify-content:center}
+.character-glyph{width:320px;height:420px;position:relative;display:flex;align-items:center;justify-content:center}
+.char-card-fan{position:absolute;width:100%;height:100%}
+.fan-card{position:absolute;width:80px;height:112px;bottom:0;left:50%;transform-origin:50% 100%;border-radius:6px}
+.fan-card .card-face{background:#f5f0e8;border:1px solid #ccc;border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,0.8)}
+.char-orb{width:160px;height:160px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(201,168,76,0.3),rgba(139,0,0,0.4),#050505);border:1px solid rgba(201,168,76,0.3);box-shadow:0 0 60px rgba(139,0,0,0.4),0 0 120px rgba(139,0,0,0.2),inset 0 0 40px rgba(201,168,76,0.1);display:flex;align-items:center;justify-content:center;font-size:4rem;position:relative;z-index:2;animation:orb-pulse 4s ease-in-out infinite}
+@keyframes orb-pulse{0%,100%{box-shadow:0 0 60px rgba(139,0,0,0.4),0 0 120px rgba(139,0,0,0.2),inset 0 0 40px rgba(201,168,76,0.1)}50%{box-shadow:0 0 80px rgba(139,0,0,0.6),0 0 160px rgba(139,0,0,0.3),inset 0 0 60px rgba(201,168,76,0.2)}}
+.char-ring{position:absolute;border-radius:50%;border:1px solid;animation:ringspin linear infinite}
+.char-ring:nth-child(1){width:260px;height:260px;border-color:rgba(201,168,76,0.15);animation-duration:15s}
+.char-ring:nth-child(2){width:340px;height:340px;border-color:rgba(139,0,0,0.1);animation-duration:25s;animation-direction:reverse;border-style:dashed}
+@keyframes ringspin{to{transform:rotate(360deg)}}
+.character-copy{position:relative;z-index:2}
+.section-eyebrow{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--gold);letter-spacing:0.3em;text-transform:uppercase;margin-bottom:1rem;display:block}
+.section-title{font-size:clamp(2rem,4vw,3.2rem);line-height:1.15;margin-bottom:1.5rem}
+.section-body{color:var(--text-dim);font-size:1rem;line-height:1.9;margin-bottom:2rem}
+.section-body p+p{margin-top:1rem}
+.data-line{font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--gold);border-left:2px solid var(--gold);padding-left:1rem;margin:0.5rem 0;opacity:0.8}
+
+/* FEATURES */
+#features{padding:8rem 2rem;position:relative;background:linear-gradient(to bottom,#0a0a0a,#080808)}
+.section-center{text-align:center;max-width:700px;margin:0 auto 4rem}
+.features-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start}
+.feature-list{display:flex;flex-direction:column;gap:1.5rem}
+.feature-item{display:flex;gap:1.2rem;align-items:flex-start;padding:1.5rem;border:1px solid #1a1a1a;background:#0d0d0d;transition:all 0.3s}
+.feature-item:hover{border-color:rgba(201,168,76,0.3);background:#0f0f0f;transform:translateX(4px)}
+.feature-icon{font-size:1.4rem;flex-shrink:0;width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.15)}
+.feature-text h4{font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--gold);letter-spacing:0.1em;margin-bottom:0.4rem}
+.feature-text p{font-size:0.85rem;color:var(--text-dim);line-height:1.6}
+.scout-report-big{background:#0d0d0d;border:1px solid #2a2a2a;border-radius:4px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+.report-header{background:#111;padding:1rem 1.2rem;border-bottom:1px solid #1a1a1a;display:flex;align-items:center;justify-content:space-between}
+.report-title{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--gold);letter-spacing:0.2em}
+.live-badge{font-family:'JetBrains Mono',monospace;font-size:0.55rem;color:#44ff88;letter-spacing:0.1em;display:flex;align-items:center;gap:0.4rem}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#44ff88;animation:blink 1s ease-in-out infinite}
+.report-target{padding:1.2rem;background:rgba(139,0,0,0.1);border-bottom:1px solid rgba(139,0,0,0.3)}
+.target-label{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--crimson-bright);letter-spacing:0.2em;margin-bottom:0.5rem;animation:blink 1.5s ease-in-out infinite}
+.target-name{font-size:1.3rem;font-weight:700;color:#fff;margin-bottom:0.3rem}
+.target-meta{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--text-dim)}
+.report-stats{padding:1.2rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.stat-item label{font-family:'JetBrains Mono',monospace;font-size:0.55rem;color:var(--text-dim);letter-spacing:0.15em;display:block;margin-bottom:0.3rem}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:600}
+.stat-val.green{color:#4aaa66}
+.stat-val.red{color:var(--crimson-bright)}
+.stat-val.gold{color:var(--gold)}
+.report-alert{margin:0 1.2rem 1.2rem;padding:0.8rem 1rem;background:rgba(139,0,0,0.2);border:1px solid rgba(204,0,0,0.4);font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:#ff6666;letter-spacing:0.05em;animation:ppulse 2s ease-in-out infinite}
+
+/* DECISION */
+#decision{padding:8rem 2rem;background:linear-gradient(to bottom,#080808,#0a0a0a)}
+.decision-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6rem;align-items:center}
+.telegram-mock{background:#17212b;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.7);max-width:380px;margin:0 auto}
+.tg-header{background:#232e3c;padding:1rem 1.2rem;display:flex;align-items:center;gap:0.8rem;border-bottom:1px solid #1a2535}
+.tg-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--crimson));display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700;color:#000;font-family:'Playfair Display',serif}
+.tg-name{font-weight:600;font-size:0.9rem;color:#fff}
+.tg-status{font-size:0.7rem;color:#4aaa66}
+.tg-body{padding:1rem;display:flex;flex-direction:column;gap:0.8rem;min-height:350px}
+.tg-msg{max-width:85%;padding:0.7rem 0.9rem;border-radius:8px;font-size:0.8rem;line-height:1.5}
+.tg-msg.user{background:#2b5278;color:#fff;align-self:flex-end;border-radius:8px 8px 2px 8px}
+.tg-msg.bot{background:#232e3c;color:#e8e8e8;align-self:flex-start;border-radius:8px 8px 8px 2px}
+.tg-msg.bot.alert-msg{background:#1a0a0a;border:1px solid rgba(204,0,0,0.4);color:#ff6666}
+.tg-msg .mono{font-family:'JetBrains Mono',monospace;font-size:0.75rem}
+.tg-msg .rec{color:var(--gold);font-weight:700}
+.tg-msg .eq{color:#4aaa66}
+.tg-msg .ev{color:#4a9aff}
+.tg-time{font-size:0.6rem;color:rgba(255,255,255,0.3);margin-top:0.3rem;text-align:right}
+.tg-typing{display:flex;align-items:center;gap:0.3rem;padding:0.5rem 0.9rem;background:#232e3c;border-radius:8px;align-self:flex-start;width:60px}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:#aaa;animation:tdot 1.2s ease-in-out infinite}
+.typing-dot:nth-child(2){animation-delay:0.2s}
+.typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+
+/* BANKROLL */
+#bankroll{padding:8rem 2rem;background:linear-gradient(to bottom,#0a0a0a,#050808);text-align:center}
+.chart-container{max-width:900px;margin:3rem auto 0;background:#0d0d0d;border:1px solid #1a1a1a;border-radius:4px;padding:2rem;position:relative}
+#bankroll-chart{width:100%;height:300px;display:block}
+.chart-meta{display:flex;justify-content:space-between;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid #1a1a1a}
+.chart-stat{text-align:center}
+.chart-stat .val{font-family:'JetBrains Mono',monospace;font-size:1.5rem;font-weight:700;color:var(--gold);display:block}
+.chart-stat .lbl{font-size:0.7rem;color:var(--text-dim);letter-spacing:0.1em}
+
+/* PRICING */
+#pricing{padding:8rem 2rem;background:#0a0a0a}
+.pricing-toggle{display:flex;align-items:center;justify-content:center;gap:1rem;margin:2rem 0 3rem}
+.toggle-label{font-size:0.85rem;color:var(--text-dim);cursor:pointer;transition:color 0.2s;font-family:'JetBrains Mono',monospace;letter-spacing:0.1em}
+.toggle-label.active{color:var(--gold)}
+.toggle-switch{width:48px;height:26px;background:#1a1a1a;border-radius:13px;border:1px solid #333;cursor:pointer;position:relative;transition:background 0.3s}
+.toggle-switch.annual{background:rgba(201,168,76,0.2);border-color:var(--gold-dim)}
+.toggle-knob{width:20px;height:20px;background:var(--text-dim);border-radius:50%;position:absolute;top:2px;left:2px;transition:transform 0.3s,background 0.3s}
+.toggle-switch.annual .toggle-knob{transform:translateX(22px);background:var(--gold)}
+.pricing-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.price-card{background:#0d0d0d;border:1px solid #1a1a1a;padding:2.5rem 2rem;position:relative;transition:all 0.3s}
+.price-card:hover{border-color:rgba(201,168,76,0.3);transform:translateY(-4px)}
+.price-card.featured{border-color:var(--gold-dim);background:#0f0f0a}
+.price-card.featured::before{content:'MOST POPULAR';position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:var(--gold);color:#000;font-family:'JetBrains Mono',monospace;font-size:0.55rem;letter-spacing:0.2em;font-weight:700;padding:0.3rem 1rem}
+.tier-icon{font-size:1.5rem;margin-bottom:1rem;display:block}
+.tier-name{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--gold);letter-spacing:0.3em;margin-bottom:0.5rem;display:block}
+.tier-tagline{font-size:0.85rem;color:var(--text-dim);margin-bottom:2rem}
+.tier-price{display:flex;align-items:baseline;gap:0.3rem;margin-bottom:0.5rem}
+.tier-price .dollar{font-size:1.2rem;color:var(--text-dim)}
+.tier-price .amount{font-family:'JetBrains Mono',monospace;font-size:3rem;font-weight:700;color:#fff;line-height:1}
+.tier-price .per{font-size:0.8rem;color:var(--text-dim)}
+.annual-note{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--gold);margin-bottom:2rem;min-height:1rem}
+.tier-divider{border:none;border-top:1px solid #1a1a1a;margin:1.5rem 0}
+.tier-features{list-style:none;display:flex;flex-direction:column;gap:0.8rem;margin-bottom:2rem}
+.tier-features li{font-size:0.85rem;color:var(--text-dim);display:flex;align-items:center;gap:0.6rem}
+.tier-features li::before{content:'&#8594;';color:var(--gold);flex-shrink:0}
+.tier-features li.disabled{color:#444}
+.tier-features li.disabled::before{content:'&#8212;';color:#333}
+.tier-cta{display:block;width:100%;background:var(--gold);color:#000;border:none;padding:0.9rem;font-size:0.8rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;cursor:pointer;text-align:center;text-decoration:none;transition:all 0.3s}
+.tier-cta:hover{background:#e8b850}
+.price-card:not(.featured) .tier-cta{background:transparent;color:var(--gold);border:1px solid var(--gold-dim)}
+.price-card:not(.featured) .tier-cta:hover{background:rgba(201,168,76,0.1)}
+.pricing-note{text-align:center;margin-top:2.5rem;font-size:0.85rem;color:var(--text-dim);font-style:italic}
+.pricing-note strong{color:var(--gold)}
+
+/* THREE AGENTS */
+.agents-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2rem}
+.agent-card{background:#0d0d0d;border:1px solid #2a2a2a;padding:2.5rem 2rem;position:relative;transition:all 0.3s}
+.agent-card:hover{border-color:rgba(201,168,76,0.4);transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+.agent-emoji{font-size:2.5rem;display:block;margin-bottom:1rem}
+.agent-name{font-family:'JetBrains Mono',monospace;font-size:0.85rem;font-weight:700;color:var(--gold);letter-spacing:0.2em;margin-bottom:0.3rem;display:block}
+.agent-motto{font-family:'Playfair Display',serif;font-size:1.05rem;color:#fff;font-style:italic;margin-bottom:1.5rem;line-height:1.4}
+.agent-tags{display:flex;flex-wrap:wrap;gap:0.5rem}
+.agent-tag{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--text-dim);border:1px solid #2a2a2a;padding:0.3rem 0.6rem;letter-spacing:0.1em}
+
+/* SEAT SELECTOR */
+#seat-selector{padding:8rem 2rem;background:linear-gradient(to bottom,#080808,#0a0a0a);text-align:center}
+.poker-table-wrap{display:flex;justify-content:center;margin:3rem auto}
+.poker-table{position:relative;width:480px;height:280px}
+.table-rail{position:absolute;inset:-14px;border:5px solid #3a2010;border-radius:50%;box-shadow:0 0 20px rgba(0,0,0,0.6)}
+.table-felt{position:absolute;inset:0;background:radial-gradient(ellipse at center,#0a2a0a,#061506);border:3px solid #1a3a1a;border-radius:50%;box-shadow:0 0 40px rgba(0,100,0,0.2),inset 0 0 60px rgba(0,0,0,0.5)}
+.seat-circle{position:absolute;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:0.65rem;font-weight:700;transform:translate(-50%,-50%);border:2px solid #333;background:#0d0d0d;color:#555;z-index:10}
+.seat-circle.optimal{background:rgba(201,168,76,0.15);border-color:var(--gold);color:var(--gold);box-shadow:0 0 20px rgba(201,168,76,0.4);animation:seat-pulse 2s ease-in-out infinite}
+.seat-circle.avoid{background:rgba(204,0,0,0.15);border-color:#cc0000;color:#cc0000}
+@keyframes seat-pulse{0%,100%{box-shadow:0 0 20px rgba(201,168,76,0.4)}50%{box-shadow:0 0 40px rgba(201,168,76,0.7)}}
+.seat-label{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:0.45rem;letter-spacing:0.08em;white-space:nowrap}
+.seat-selector-copy{max-width:600px;margin:3rem auto 0;color:var(--text-dim);font-size:1rem;line-height:1.9;text-align:center}
+
+/* BOUNTY BOARD */
+#bounty{padding:8rem 2rem;background:linear-gradient(to bottom,#0a0a0a,#0d0000 30%,#0a0000 70%,#0a0a0a)}
+.bounty-header{text-align:center;margin-bottom:3rem}
+.bounty-title{font-size:clamp(2rem,4vw,3rem);color:#fff;display:flex;align-items:center;justify-content:center;gap:1rem;margin-bottom:0.8rem}
+.bounty-pulse{width:14px;height:14px;border-radius:50%;background:#cc0000;box-shadow:0 0 10px #cc0000;flex-shrink:0;animation:bounty-blink 1s ease-in-out infinite}
+@keyframes bounty-blink{0%,100%{opacity:1;box-shadow:0 0 10px #cc0000}50%{opacity:0.3;box-shadow:0 0 4px #cc0000}}
+.bounty-subtitle{color:var(--text-dim);font-size:1rem;max-width:600px;margin:0 auto}
+.bounty-table-wrap{max-width:960px;margin:0 auto 3rem;overflow-x:auto}
+.bounty-table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:0.75rem}
+.bounty-table th{color:var(--text-dim);font-size:0.6rem;letter-spacing:0.15em;border-bottom:1px solid #2a2a2a;padding:0.8rem 1rem;text-align:left}
+.bounty-table td{padding:0.9rem 1rem;border-bottom:1px solid #1a1a1a;color:#ccc;vertical-align:middle}
+.bounty-table tr:hover td{background:rgba(139,0,0,0.05)}
+.bounty-table .player-id{color:#fff;font-weight:600}
+.unlock-btn{background:var(--crimson);color:#fff;border:none;font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:0.35rem 0.7rem;cursor:pointer;transition:background 0.2s}
+.unlock-btn:hover{background:var(--crimson-bright)}
+.locked-row td{color:#333}
+.locked-row .player-id{color:#333;letter-spacing:0.3em}
+.bounty-unlock-cards{max-width:960px;margin:0 auto 3rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.unlock-card{border:1px solid #2a2a2a;background:#0d0d0d;padding:2rem 1.5rem;text-align:center;transition:all 0.3s}
+.unlock-card:hover{border-color:rgba(139,0,0,0.5);transform:translateY(-3px)}
+.unlock-card-price{font-family:'JetBrains Mono',monospace;font-size:2rem;font-weight:700;color:var(--crimson-bright);margin:0.5rem 0}
+.unlock-card-name{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--gold);letter-spacing:0.2em;margin-bottom:0.5rem;display:block}
+.unlock-card-desc{font-size:0.8rem;color:var(--text-dim);line-height:1.5}
+.unlock-card-cta{display:block;margin-top:1.2rem;background:var(--crimson);color:#fff;border:none;padding:0.6rem 1rem;font-family:'JetBrains Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;cursor:pointer;width:100%;transition:background 0.2s}
+.unlock-card-cta:hover{background:var(--crimson-bright)}
+.bounty-tagline{text-align:center;max-width:700px;margin:0 auto;font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--text-dim);line-height:1.8;font-style:italic}
+.bounty-tagline strong{color:#fff}
+
+/* FOUNDING HUNTERS */
+#founding{padding:8rem 2rem;background:linear-gradient(to bottom,#0a0a0a,#0a0800 40%,#0a0a0a)}
+.founding-inner{max-width:900px;margin:0 auto;text-align:center}
+.founding-counter{display:inline-flex;align-items:center;gap:0.8rem;background:#0d0d0d;border:1px solid rgba(201,168,76,0.3);padding:0.8rem 2rem;margin:2rem 0;font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--gold)}
+.counter-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex-shrink:0;animation:blink 1.5s ease-in-out infinite}
+.founding-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin:3rem 0}
+.founding-col{border:1px solid #2a2a2a;background:#0d0d0d;padding:2rem 1.5rem;text-align:left}
+.founding-col-icon{font-size:2rem;margin-bottom:1rem;display:block}
+.founding-col-title{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--gold);letter-spacing:0.2em;margin-bottom:0.8rem;display:block}
+.founding-col-body{font-size:0.85rem;color:var(--text-dim);line-height:1.7}
+.founding-cta-wrap{margin:3rem 0 1rem}
+.founding-cta{display:inline-block;background:var(--gold);color:#000;padding:1.2rem 3rem;font-size:0.95rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;border:none;cursor:pointer;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);transition:all 0.3s}
+.founding-cta:hover{background:#e8b850;transform:translateY(-2px);box-shadow:0 10px 40px rgba(201,168,76,0.4)}
+.founding-standard{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--text-dim);margin-top:0.8rem}
+.value-stack{max-width:620px;margin:3rem auto 0;border:1px solid #2a2a2a;background:#0d0d0d;overflow:hidden}
+.value-stack-header{background:#111;padding:0.8rem 1.5rem;font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--text-dim);letter-spacing:0.12em;display:grid;grid-template-columns:2fr 1fr 1fr;text-align:right;border-bottom:1px solid #2a2a2a}
+.value-stack-header span:first-child{text-align:left}
+.value-row{padding:0.75rem 1.5rem;display:grid;grid-template-columns:2fr 1fr 1fr;font-family:'JetBrains Mono',monospace;font-size:0.75rem;border-bottom:1px solid #1a1a1a;text-align:right}
+.value-row span:first-child{text-align:left;color:#aaa}
+.value-row .retail{color:#444;text-decoration:line-through}
+.value-row .founder{color:var(--gold)}
+.value-total{padding:1rem 1.5rem;display:grid;grid-template-columns:2fr 1fr 1fr;font-family:'JetBrains Mono',monospace;font-size:0.85rem;font-weight:700;text-align:right;background:#111}
+.value-total span:first-child{text-align:left;color:#fff}
+.value-total .retail{color:#444;text-decoration:line-through}
+.value-total .founder{color:var(--gold);font-size:1rem}
+
+@media(max-width:768px){
+  .agents-grid{grid-template-columns:1fr}
+  .poker-table{width:320px;height:190px}
+  .bounty-unlock-cards{grid-template-columns:1fr}
+  .founding-cols{grid-template-columns:1fr}
+}
+
+/* CLOSING */
+#closing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6rem 2rem;text-align:center;position:relative;overflow:hidden;background:radial-gradient(ellipse 80% 60% at 50% 50%,rgba(139,0,0,0.15),transparent 70%),#0a0a0a}
+.closing-cards{display:flex;gap:0.6rem;margin-bottom:4rem;perspective:1000px}
+.closing-card{width:60px;height:86px;background:#f5f0e8;border-radius:5px;display:flex;flex-direction:column;justify-content:space-between;padding:4px;box-shadow:0 8px 30px rgba(0,0,0,0.8),0 0 20px rgba(201,168,76,0.2);opacity:0;transform:translateY(20px)}
+.closing-rank{font-size:0.6rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:#111;line-height:1.2}
+.closing-suit{text-align:center;font-size:1.4rem;color:#111}
+.closing-rank-b{font-size:0.6rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:#111;transform:rotate(180deg);text-align:right;line-height:1.2}
+.closing-question{font-size:clamp(1rem,2.5vw,1.4rem);color:var(--text-dim);margin-bottom:1rem;font-style:italic}
+.closing-title{font-size:clamp(2rem,5vw,4rem);font-weight:900;line-height:1.15;margin-bottom:1rem}
+.closing-sub{font-size:clamp(1rem,2.5vw,1.4rem);color:var(--text-dim);margin-bottom:3rem;font-style:italic}
+.closing-cta-wrap{display:flex;flex-direction:column;align-items:center;gap:1rem}
+.closing-domain{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--text-dim);letter-spacing:0.3em;margin-top:1rem}
+
+footer{padding:2rem;text-align:center;border-top:1px solid #111;font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:#444;letter-spacing:0.1em}
+
+/* TEXT UTILS */
+.text-gold{color:var(--gold)}
+.text-crimson{color:#cc0000}
+.section-wrap{max-width:1100px;margin:0 auto}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  nav{padding:1rem 1.5rem}
+  .character-inner,.decision-inner{grid-template-columns:1fr}
+  .features-grid{grid-template-columns:1fr}
+  .pricing-grid{grid-template-columns:1fr}
+  .crosshair,.crosshair-outer{display:none}
+  .character-visual{margin-bottom:2rem}
+  .scout-header-row,.scout-row{grid-template-columns:2fr 1fr 1fr}
+  .scout-header-row > *:nth-child(n+4),.scout-row > *:nth-child(n+4){display:none}
+}
+@media(max-width:480px){
+  .royal-flush{gap:0.4rem}
+  .card{width:52px;height:74px}
+  .card-suit-center{font-size:1.3rem}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">PokerBrain<span>&#9658; pokerbrain.ai</span></div>
+  <a href="#closing" class="nav-cta">JOIN THE HUNT</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="crosshair-outer"></div>
+  <div class="crosshair"></div>
+  <div class="royal-flush" id="royalFlush">
+    <div class="card black" id="c1">
+      <div class="card-back"></div>
+      <div class="card-face">
+        <div class="card-rank">10<br>&#9824;</div>
+        <div class="card-suit-center">&#9824;</div>
+        <div class="card-rank-bottom">10<br>&#9824;</div>
+      </div>
+    </div>
+    <div class="card black" id="c2">
+      <div class="card-back"></div>
+      <div class="card-face">
+        <div class="card-rank">J<br>&#9824;</div>
+        <div class="card-suit-center">&#9824;</div>
+        <div class="card-rank-bottom">J<br>&#9824;</div>
+      </div>
+    </div>
+    <div class="card black" id="c3">
+      <div class="card-back"></div>
+      <div class="card-face">
+        <div class="card-rank">Q<br>&#9824;</div>
+        <div class="card-suit-center">&#9824;</div>
+        <div class="card-rank-bottom">Q<br>&#9824;</div>
+      </div>
+    </div>
+    <div class="card black" id="c4">
+      <div class="card-back"></div>
+      <div class="card-face">
+        <div class="card-rank">K<br>&#9824;</div>
+        <div class="card-suit-center">&#9824;</div>
+        <div class="card-rank-bottom">K<br>&#9824;</div>
+      </div>
+    </div>
+    <div class="card black" id="c5">
+      <div class="card-back"></div>
+      <div class="card-face">
+        <div class="card-rank">A<br>&#9824;</div>
+        <div class="card-suit-center" style="font-size:2.2rem">&#9824;</div>
+        <div class="card-rank-bottom">A<br>&#9824;</div>
+      </div>
+    </div>
+  </div>
+  <p class="hero-eyebrow" id="heroEyebrow">&#9658; pokerbrain.ai &mdash; table intelligence</p>
+  <h1 class="hero-title" id="heroTitle">THE<br><span class="gold">HUNT</span><br>IS ON.</h1>
+  <p class="hero-sub" id="heroSub">Every table has a predator and prey.<br>PokerBrain decides which one you are.</p>
+  <div class="hero-cta-wrap" id="heroCta">
+    <a href="#closing" class="btn-primary">JOIN THE HUNT</a>
+  </div>
+  <div class="scroll-hint">&#9660; SCROLL &#9660;</div>
+</section>
+
+<!-- FEAR -->
+<section id="fear">
+  <p class="fear-statement">Right now, somewhere, a PokerBrain<br>is scanning <span class="highlight">your</span> table.</p>
+  <div class="scout-ui" id="scoutUI">
+    <div class="scout-titlebar">
+      <div class="scout-dot r"></div>
+      <div class="scout-dot y"></div>
+      <div class="scout-dot g"></div>
+      <span class="scout-title-text">HEADHUNTER &mdash; TABLE SCANNER v2.4</span>
+      <span class="scout-status">&#9679; LIVE SCAN</span>
+    </div>
+    <div class="scout-body">
+      <div class="scout-header-row">
+        <span>TABLE</span><span>SCORE</span><span>VPIP%</span><span>AVG POT</span><span>STATUS</span>
+      </div>
+      <div id="scoutRows"></div>
+    </div>
+  </div>
+  <p class="fear-sub"><strong>Big fish can't hide.</strong> Little fish can't hide.<br>The only protection is being the one holding the gun.</p>
+</section>
+
+<!-- CHARACTER -->
+<section id="character">
+  <div class="character-inner section-wrap">
+    <div class="character-visual">
+      <div class="char-card-fan" id="cardFan"></div>
+      <div class="char-ring"></div>
+      <div class="char-ring"></div>
+      <div class="char-orb">&#9824;</div>
+    </div>
+    <div class="character-copy">
+      <span class="section-eyebrow">&#9658; the mastermind</span>
+      <h2 class="section-title">The Diabolical<br><span class="text-gold">Mastermind.</span></h2>
+      <div class="section-body">
+        <p>PokerBrain doesn't guess. He calculates. Every hand. Every table. Every opponent. He's been three moves ahead since before you sat down.</p>
+        <p>While you're reading body language, he's reading probability distributions. While you're feeling confident, he's already counted your stack.</p>
+        <p>He doesn't tilt. He doesn't bluff without cause. He doesn't fold under pressure. He is the pressure.</p>
+      </div>
+      <div class="data-line">CALCULATION DEPTH: 47 layers of opponent modeling</div>
+      <div class="data-line">HAND HISTORY: 2.3B hands analyzed</div>
+      <div class="data-line">EDGE: +$18.40 per 100 hands (avg user)</div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES / THREE AGENTS -->
+<section id="features">
+  <div class="section-wrap">
+    <div class="section-center">
+      <span class="section-eyebrow">&#9658; the arsenal</span>
+      <h2 class="section-title">Three Agents.<br>One <span class="text-gold">Objective.</span></h2>
+      <p style="color:var(--text-dim);font-size:1rem;line-height:1.8">Every angle covered. Before the table. During the hand. After the session.</p>
+    </div>
+    <div class="agents-grid">
+      <div class="agent-card">
+        <span class="agent-emoji">&#127919;</span>
+        <span class="agent-name">HEADHUNTER</span>
+        <p class="agent-motto">"Finds the prey before you sit down."</p>
+        <div class="agent-tags">
+          <span class="agent-tag">TABLE SCANNING</span>
+          <span class="agent-tag">PLAYER PROFILING</span>
+          <span class="agent-tag">REAL-TIME ALERTS</span>
+        </div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#128123;</span>
+        <span class="agent-name">THE PHANTOM</span>
+        <p class="agent-motto">"Invisible at the table. Unstoppable in the hand."</p>
+        <div class="agent-tags">
+          <span class="agent-tag">IN-HAND ADVISOR</span>
+          <span class="agent-tag">EV CALCULATIONS</span>
+          <span class="agent-tag">GTO-CALIBRATED</span>
+        </div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#9760;</span>
+        <span class="agent-name">THE REAPER</span>
+        <p class="agent-motto">"Collects what is owed. Every session. No exceptions."</p>
+        <div class="agent-tags">
+          <span class="agent-tag">CLAIM-RESET ENFORCEMENT</span>
+          <span class="agent-tag">PT/SL SYSTEM</span>
+          <span class="agent-tag">BANKROLL COMPOUNDING</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SEAT SELECTOR -->
+<section id="seat-selector">
+  <div class="section-wrap">
+    <div class="section-center">
+      <span class="section-eyebrow">&#9658; position intelligence</span>
+      <h2 class="section-title">We don't just find the table.<br>We find <span class="text-gold">YOUR seat.</span></h2>
+    </div>
+    <div class="poker-table-wrap">
+      <div class="poker-table">
+        <div class="table-rail"></div>
+        <div class="table-felt"></div>
+        <div class="seat-circle optimal" style="left:22%;top:22%">1<div class="seat-label" style="color:var(--gold)">OPTIMAL</div></div>
+        <div class="seat-circle" style="left:50%;top:10%">2</div>
+        <div class="seat-circle" style="left:78%;top:22%">3</div>
+        <div class="seat-circle avoid" style="left:92%;top:50%">4<div class="seat-label" style="color:#cc0000">AVOID</div></div>
+        <div class="seat-circle" style="left:78%;top:78%">5</div>
+        <div class="seat-circle" style="left:62%;top:90%">6</div>
+        <div class="seat-circle" style="left:38%;top:90%">7</div>
+        <div class="seat-circle" style="left:22%;top:78%">8</div>
+        <div class="seat-circle" style="left:8%;top:50%">9</div>
+      </div>
+    </div>
+    <p class="seat-selector-copy">Position on the fish. Position on the whale. Away from the reg. Three decisions before a card is dealt.</p>
+  </div>
+</section>
+
+<!-- DECISION ENGINE -->
+<section id="decision">
+  <div class="decision-inner section-wrap">
+    <div>
+      <span class="section-eyebrow">&#9658; in-hand intelligence</span>
+      <h2 class="section-title">Once you're seated,<br><span class="text-gold">PokerBrain</span><br>takes over.</h2>
+      <div class="section-body">
+        <p>In-hand EV calculations. GTO-calibrated. Villain-adjusted. Delivered in seconds directly to your Telegram.</p>
+        <p>Every decision backed by 2.3 billion hand histories and real-time opponent modeling. No guessing. No hoping. Just edge.</p>
+      </div>
+      <div class="data-line">DECISION LATENCY: &lt;2.1 seconds</div>
+      <div class="data-line">GTO ACCURACY: 99.4% vs solver baseline</div>
+      <div class="data-line">EV IMPROVEMENT: +$18.40 per 100 hands</div>
+    </div>
+    <div class="telegram-mock" id="telegramMock">
+      <div class="tg-header">
+        <div class="tg-avatar">PB</div>
+        <div><div class="tg-name">PokerBrain</div><div class="tg-status">&#9679; online</div></div>
+      </div>
+      <div class="tg-body" id="tgBody">
+        <div class="tg-msg user">NL50. CO vs BTN. I have A&#9824;K&#9830;. Raised 3BB. BTN 3bet to 9BB. Action on me.<div class="tg-time">22:14</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BANKROLL -->
+<section id="bankroll">
+  <div class="section-wrap">
+    <span class="section-eyebrow" style="display:block;text-align:center">&#9658; the discipline to print</span>
+    <h2 class="section-title" style="text-align:center;font-size:clamp(2rem,4vw,3.2rem);margin-bottom:0.8rem">$1,000 &rarr; <span class="text-gold">$16,336</span></h2>
+    <p style="text-align:center;color:var(--text-dim);margin-bottom:0.5rem">12 months. Disciplined execution. No luck required.</p>
+    <div class="chart-container">
+      <canvas id="bankroll-chart" height="300"></canvas>
+      <div class="chart-meta">
+        <div class="chart-stat"><span class="val">$1,000</span><span class="lbl">STARTING ROLL</span></div>
+        <div class="chart-stat"><span class="val">16.3x</span><span class="lbl">MULTIPLIER</span></div>
+        <div class="chart-stat"><span class="val">$16,336</span><span class="lbl">MONTH 12</span></div>
+        <div class="chart-stat"><span class="val">+$18.40</span><span class="lbl">EV / 100 HANDS</span></div>
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--text-dim);margin-top:1.5rem;font-size:0.85rem">PokerBrain knows when to fight. He knows when to fold.<br><strong style="color:var(--gold)">He never tilts.</strong></p>
+  </div>
+</section>
+
+<!-- BOUNTY BOARD -->
+<section id="bounty">
+  <div class="section-wrap">
+    <div class="bounty-header">
+      <h2 class="bounty-title"><span class="bounty-pulse"></span>THE MOST WANTED</h2>
+      <p class="bounty-subtitle">The Headhunter has profiled every losing player on every table.</p>
+    </div>
+    <div class="bounty-table-wrap">
+      <table class="bounty-table">
+        <thead>
+          <tr><th>PLAYER ID</th><th>STAKES</th><th>BUY-IN</th><th>AVG SESSION LOSS</th><th>STATUS</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="player-id">REDKING_77</td>
+            <td>$1/$2</td>
+            <td>$800</td>
+            <td style="color:#cc4444">-4.1 buy-ins/session</td>
+            <td>&#128308; ACTIVE NOW &nbsp;<button class="unlock-btn">UNLOCK $14.99</button></td>
+          </tr>
+          <tr>
+            <td class="player-id">CHIPMONSTER</td>
+            <td>$0.50/$1</td>
+            <td>$400</td>
+            <td style="color:#cc4444">-3.8 buy-ins/session</td>
+            <td>&#128308; ACTIVE NOW &nbsp;<button class="unlock-btn">UNLOCK $14.99</button></td>
+          </tr>
+          <tr>
+            <td class="player-id">ALLIN_ALWAYS</td>
+            <td>$2/$5</td>
+            <td>$1,500</td>
+            <td style="color:#cc8800">-5.2 buy-ins/session</td>
+            <td>&#128993; SEEN TODAY</td>
+          </tr>
+          <tr>
+            <td class="player-id">LOOSECANNON</td>
+            <td>$1/$2</td>
+            <td>$300</td>
+            <td style="color:#cc8800">-3.1 buy-ins/session</td>
+            <td>&#128993; SEEN TODAY</td>
+          </tr>
+          <tr class="locked-row">
+            <td class="player-id">??????</td>
+            <td>LOCKED</td>
+            <td>LOCKED</td>
+            <td>LOCKED</td>
+            <td>&#128274; UPGRADE TO VIEW</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="bounty-unlock-cards">
+      <div class="unlock-card">
+        <span class="unlock-card-name">BOUNTY ALERT</span>
+        <div class="unlock-card-price">$14.99</div>
+        <p class="unlock-card-desc">Real-time push alerts when a target sits down at a table you're monitoring.</p>
+        <button class="unlock-card-cta">UNLOCK TARGET</button>
+      </div>
+      <div class="unlock-card">
+        <span class="unlock-card-name">FULL DOSSIER</span>
+        <div class="unlock-card-price">$29.99</div>
+        <p class="unlock-card-desc">Complete player history, leak map, preferred times, and table tendencies.</p>
+        <button class="unlock-card-cta">GET THE DOSSIER</button>
+      </div>
+      <div class="unlock-card">
+        <span class="unlock-card-name">WHALE WATCH</span>
+        <div class="unlock-card-price">$49<span style="font-size:1rem">/mo</span></div>
+        <p class="unlock-card-desc">Continuous monitoring across all sites. The moment any whale goes live, you know first.</p>
+        <button class="unlock-card-cta">START WATCHING</button>
+      </div>
+    </div>
+    <p class="bounty-tagline">Somewhere right now these players are sitting down with money they are about to lose.<br><strong>The only question is: who collects it?</strong></p>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-wrap">
+    <div class="section-center">
+      <span class="section-eyebrow">&#9658; choose your arsenal</span>
+      <h2 class="section-title" style="font-size:clamp(2rem,4vw,3rem)">Join the <span class="text-gold">Hunt.</span></h2>
+    </div>
+    <div class="pricing-toggle">
+      <span class="toggle-label active" id="monthlyLabel">MONTHLY</span>
+      <div class="toggle-switch" id="priceToggle"><div class="toggle-knob"></div></div>
+      <span class="toggle-label" id="annualLabel">ANNUAL <span style="color:var(--gold);font-size:0.75rem">(SAVE 20%)</span></span>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <span class="tier-icon">&#128128;</span>
+        <span class="tier-name">APEX</span>
+        <p class="tier-tagline">You are the most dangerous player at any table</p>
+        <div class="tier-price"><span class="dollar">$</span><span class="amount" id="price-apex">99</span><span class="per">/mo</span></div>
+        <div class="annual-note" id="note-apex"></div>
+        <hr class="tier-divider">
+        <ul class="tier-features">
+          <li>Everything in Dangerous</li>
+          <li>The Reaper — PT/SL system &amp; bankroll compounding</li>
+          <li>Bounty Board access</li>
+          <li>Most Wanted list — full 50 targets</li>
+          <li>Multi-site monitoring</li>
+          <li>Custom alert rules</li>
+          <li>Villain modeling deep dive</li>
+          <li>Priority support + early access</li>
+        </ul>
+        <a href="#" class="tier-cta">GO APEX</a>
+      </div>
+      <div class="price-card featured">
+        <span class="tier-icon">&#127919;</span>
+        <span class="tier-name">DANGEROUS</span>
+        <p class="tier-tagline">You know what to do when they arrive</p>
+        <div class="tier-price"><span class="dollar">$</span><span class="amount" id="price-dangerous">49</span><span class="per">/mo</span></div>
+        <div class="annual-note" id="note-dangerous"></div>
+        <hr class="tier-divider">
+        <ul class="tier-features">
+          <li>Everything in Armed</li>
+          <li>The Phantom — in-hand advisor</li>
+          <li>EV calculations (GTO-calibrated)</li>
+          <li>Full player profiling &amp; fish AI</li>
+          <li>Unlimited table alerts</li>
+          <li>Stake migration intelligence</li>
+          <li class="disabled">Bounty Board &amp; Most Wanted</li>
+        </ul>
+        <a href="#" class="tier-cta">GET DANGEROUS</a>
+      </div>
+      <div class="price-card">
+        <span class="tier-icon">&#128301;</span>
+        <span class="tier-name">ARMED</span>
+        <p class="tier-tagline">You can see them coming</p>
+        <div class="tier-price"><span class="dollar">$</span><span class="amount" id="price-armed">19</span><span class="per">/mo</span></div>
+        <div class="annual-note" id="note-armed"></div>
+        <hr class="tier-divider">
+        <ul class="tier-features">
+          <li>Headhunter — real-time table scoring</li>
+          <li>Top 10 table alerts</li>
+          <li>Basic player stats</li>
+          <li>Telegram notifications</li>
+          <li class="disabled">The Phantom (in-hand advisor)</li>
+          <li class="disabled">The Reaper (bankroll system)</li>
+          <li class="disabled">Bounty Board &amp; Most Wanted</li>
+        </ul>
+        <a href="#" class="tier-cta">GET ARMED</a>
+      </div>
+    </div>
+    <p class="pricing-note"><strong>"The rake on your first winning session covers a year's subscription."</strong></p>
+  </div>
+</section>
+
+<!-- FOUNDING HUNTERS -->
+<section id="founding">
+  <div class="founding-inner">
+    <span class="section-eyebrow">&#9658; limited access</span>
+    <h2 class="section-title">THE FOUNDING<br><span class="text-gold">HUNTERS</span></h2>
+    <p style="color:var(--text-dim);font-size:1rem;line-height:1.8;max-width:600px;margin:1rem auto">First 1,000 only. This offer disappears forever when the last spot is claimed.</p>
+    <div class="founding-counter">
+      <span class="counter-dot"></span>
+      <span>847 of 1,000 spots claimed</span>
+      <span style="color:var(--text-dim);font-size:0.65rem">&mdash; 153 REMAINING</span>
+    </div>
+    <div class="founding-cols">
+      <div class="founding-col">
+        <span class="founding-col-icon">&#127381;</span>
+        <span class="founding-col-title">FREE SESSION</span>
+        <p class="founding-col-body">Experience the full Dangerous tier. One complete session. No card required. See what the Phantom sees before you commit a single dollar.</p>
+      </div>
+      <div class="founding-col">
+        <span class="founding-col-icon">&#128176;</span>
+        <span class="founding-col-title">50/50 FOR LIFE</span>
+        <p class="founding-col-body">Every player you refer pays you 50% of their subscription. Forever. No cap. No expiry. The table never stops paying.</p>
+      </div>
+      <div class="founding-col">
+        <span class="founding-col-icon">&#9876;</span>
+        <span class="founding-col-title">30-DAY GUARANTEE</span>
+        <p class="founding-col-body">If your bankroll isn't higher after 30 days, full refund. Keep the session notes. Keep the edge. Keep everything.</p>
+      </div>
+    </div>
+    <div class="founding-cta-wrap">
+      <a href="#" class="founding-cta">CLAIM YOUR FOUNDING HUNTER SPOT &mdash; $399/yr</a>
+    </div>
+    <p class="founding-standard">Standard annual pricing after 1,000 spots: <del>$799/yr</del></p>
+    <div class="value-stack">
+      <div class="value-stack-header">
+        <span>WHAT YOU GET</span><span>RETAIL</span><span>FOUNDER</span>
+      </div>
+      <div class="value-row">
+        <span>Dangerous tier (12 months)</span>
+        <span class="retail">$588</span>
+        <span class="founder">&#8594;</span>
+      </div>
+      <div class="value-row">
+        <span>Apex tier upgrade</span>
+        <span class="retail">$1,188</span>
+        <span class="founder">&#8594;</span>
+      </div>
+      <div class="value-row">
+        <span>Bounty Board (12 months)</span>
+        <span class="retail">$180</span>
+        <span class="founder">&#8594;</span>
+      </div>
+      <div class="value-row">
+        <span>50/50 referral program</span>
+        <span class="retail">NOT AVAILABLE</span>
+        <span class="founder" style="color:#4aaa66">INCLUDED</span>
+      </div>
+      <div class="value-row">
+        <span>30-day money-back guarantee</span>
+        <span class="retail">NOT OFFERED</span>
+        <span class="founder" style="color:#4aaa66">INCLUDED</span>
+      </div>
+      <div class="value-total">
+        <span>TOTAL VALUE</span>
+        <span class="retail">$1,956+</span>
+        <span class="founder">$399</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CLOSING CTA -->
+<section id="closing">
+  <div class="closing-cards" id="closingCards">
+    <div class="closing-card"><div class="closing-rank">10<br>&#9824;</div><div class="closing-suit">&#9824;</div><div class="closing-rank-b">10<br>&#9824;</div></div>
+    <div class="closing-card"><div class="closing-rank">J<br>&#9824;</div><div class="closing-suit">&#9824;</div><div class="closing-rank-b">J<br>&#9824;</div></div>
+    <div class="closing-card"><div class="closing-rank">Q<br>&#9824;</div><div class="closing-suit">&#9824;</div><div class="closing-rank-b">Q<br>&#9824;</div></div>
+    <div class="closing-card"><div class="closing-rank">K<br>&#9824;</div><div class="closing-suit">&#9824;</div><div class="closing-rank-b">K<br>&#9824;</div></div>
+    <div class="closing-card"><div class="closing-rank">A<br>&#9824;</div><div class="closing-suit" style="font-size:1.6rem">&#9824;</div><div class="closing-rank-b">A<br>&#9824;</div></div>
+  </div>
+  <p class="closing-question">"The question isn't whether you can afford PokerBrain."</p>
+  <h2 class="closing-title">Can you afford to<br>play <span class="text-gold">without</span> it?</h2>
+  <p class="closing-sub">"Are you the hunter&hellip; or the hunted?"</p>
+  <div class="closing-cta-wrap">
+    <a href="#" class="btn-primary" style="font-size:1rem;padding:1.2rem 3.5rem">JOIN THE HUNT</a>
+    <span class="closing-domain">pokerbrain.ai</span>
+  </div>
+</section>
+
+<footer>&copy; 2026 POKERBRAIN.AI &mdash; ALL RIGHTS RESERVED &mdash; THE HUNT IS ON</footer>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+// ── HERO ──────────────────────────────────────────────────────
+gsap.set(['#heroEyebrow','#heroTitle','#heroSub','#heroCta'],{y:20});
+const heroTL = gsap.timeline({delay:0.4});
+
+[1,2,3,4,5].forEach(function(n,i){
+  heroTL.add(function(){
+    document.getElementById('c'+n).classList.add('flipped');
+  }, i*0.28);
+});
+
+heroTL
+  .to('#heroEyebrow',{opacity:1,y:0,duration:0.6},1.7)
+  .to('#heroTitle',{opacity:1,y:0,duration:0.9},2.0)
+  .to('#heroSub',{opacity:1,y:0,duration:0.6},2.5)
+  .to('#heroCta',{opacity:1,y:0,duration:0.6},2.8);
+
+// ── SCOUT TABLE ───────────────────────────────────────────────
+var tables=[
+  {name:'TABLE 7 — NL$25', score:42,vpip:'31%',pot:'$18',status:'normal',txt:'LOW PRIORITY'},
+  {name:'TABLE 22 — NL$100',score:61,vpip:'41%',pot:'$89',status:'good',  txt:'GOOD TARGET'},
+  {name:'TABLE 3 — NL$50', score:55,vpip:'38%',pot:'$34',status:'normal',txt:'MODERATE'},
+  {name:'TABLE 14 — NL$50',score:87,vpip:'52%',pot:'$47',status:'priority',txt:'PRIORITY'},
+  {name:'TABLE 9 — NL$200',score:48,vpip:'29%',pot:'$145',status:'normal',txt:'LOW PRIORITY'}
+];
+var scoutRows=document.getElementById('scoutRows');
+tables.forEach(function(t,i){
+  var sc=t.status==='priority'?'#ff4444':t.status==='good'?'#4aaa66':'#888';
+  var badge=t.status==='priority'?'<span class="priority-badge">&#9888; PRIORITY TARGET</span>':t.txt;
+  var row=document.createElement('div');
+  row.className='scout-row '+t.status;
+  row.id='srow'+i;
+  row.innerHTML='<span>'+t.name+'</span><span style="color:'+sc+';font-weight:700">'+t.score+'/100</span><span>'+t.vpip+'</span><span>'+t.pot+'</span><span>'+badge+'</span>';
+  scoutRows.appendChild(row);
+});
+
+var fearTriggered=false;
+ScrollTrigger.create({
+  trigger:'#fear',start:'top 65%',
+  onEnter:function(){
+    if(fearTriggered)return;fearTriggered=true;
+    tables.forEach(function(_,i){
+      setTimeout(function(){
+        var el=document.getElementById('srow'+i);
+        if(el)el.classList.add('loaded');
+      },i*280);
+    });
+  }
+});
+
+// ── CARD FAN ──────────────────────────────────────────────────
+var fanDefs=[
+  {rank:'A',suit:'&#9829;',red:true,rot:-35},
+  {rank:'K',suit:'&#9824;',red:false,rot:-18},
+  {rank:'Q',suit:'&#9830;',red:true,rot:0},
+  {rank:'J',suit:'&#9827;',red:false,rot:18},
+  {rank:'10',suit:'&#9824;',red:false,rot:35}
+];
+var fanEl=document.getElementById('cardFan');
+fanDefs.forEach(function(c){
+  var col=c.red?'#cc2200':'#111';
+  var div=document.createElement('div');
+  div.className='fan-card';
+  div.style.cssText='position:absolute;width:80px;height:112px;bottom:0;left:50%;transform-origin:50% 100%;transform:translateX(-50%) rotate('+c.rot+'deg);border-radius:6px;';
+  div.innerHTML='<div style="background:#f5f0e8;border-radius:6px;height:100%;padding:5px;box-shadow:0 4px 20px rgba(0,0,0,0.8);display:flex;flex-direction:column;justify-content:space-between;"><div style="font-family:JetBrains Mono,monospace;font-size:0.7rem;font-weight:700;color:'+col+'">'+c.rank+'<br>'+c.suit+'</div><div style="text-align:center;font-size:1.6rem;color:'+col+'">'+c.suit+'</div></div>';
+  fanEl.appendChild(div);
+});
+
+ScrollTrigger.create({
+  trigger:'#character',start:'top 65%',
+  onEnter:function(){
+    gsap.from('#cardFan .fan-card',{y:60,opacity:0,stagger:0.1,duration:0.8,ease:'back.out(1.4)'});
+    gsap.from('.char-orb',{scale:0,opacity:0,duration:1,ease:'elastic.out(1,0.5)'});
+    gsap.from('.character-copy',{x:40,opacity:0,duration:0.8,ease:'power2.out'});
+  }
+});
+
+// ── TELEGRAM ─────────────────────────────────────────────────
+var tgMsgs=[
+  {bot:true,alert:false,html:'<span class="mono">Analyzing hand...<br>Villain range: 88-QQ, AK, AQs<br>Your equity: <span class="eq">54.2%</span></span>'},
+  {bot:true,alert:true, html:'<span class="mono"><span class="rec">&#9658; RECOMMEND: 4-BET to $27</span><br>EV: <span class="ev">+$8.40</span> vs call/fold<br>Fold equity: 41% vs this villain</span>'}
+];
+var tgIdx=0,tgBody=document.getElementById('tgBody'),tgRunning=false;
+
+function addTgMsg(){
+  if(tgIdx>=tgMsgs.length)return;
+  var m=tgMsgs[tgIdx];
+  var typing=document.createElement('div');
+  typing.className='tg-typing';
+  typing.innerHTML='<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  tgBody.appendChild(typing);
+  tgBody.scrollTop=tgBody.scrollHeight;
+  setTimeout(function(){
+    typing.remove();
+    var div=document.createElement('div');
+    div.className='tg-msg bot'+(m.alert?' alert-msg':'');
+    div.innerHTML=m.html+'<div class="tg-time">22:14</div>';
+    tgBody.appendChild(div);
+    tgBody.scrollTop=tgBody.scrollHeight;
+    tgIdx++;
+    if(tgIdx<tgMsgs.length)setTimeout(addTgMsg,1400);
+  },1600);
+}
+
+ScrollTrigger.create({
+  trigger:'#decision',start:'top 55%',
+  onEnter:function(){if(!tgRunning){tgRunning=true;setTimeout(addTgMsg,700);}}
+});
+
+// ── BANKROLL CHART ────────────────────────────────────────────
+var canvas=document.getElementById('bankroll-chart');
+var ctx=canvas.getContext('2d');
+var chartData=[1000,1180,1420,1750,2200,2900,4100,5800,7600,9900,12800,16336];
+var chartLabels=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var chartProg=0,chartStarted=false;
+
+function drawChart(p){
+  var W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  var pad={top:20,right:20,bottom:40,left:72};
+  var cW=W-pad.left-pad.right,cH=H-pad.top-pad.bottom;
+  var maxV=17000;
+  var pts=Math.max(2,Math.round(chartData.length*p));
+
+  // grid
+  [0,5000,10000,15000].forEach(function(v){
+    var y=pad.top+cH-(v/maxV)*cH;
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(pad.left+cW,y);ctx.stroke();
+    ctx.fillStyle='rgba(136,136,136,0.8)';ctx.font='10px JetBrains Mono,monospace';
+    ctx.textAlign='right';ctx.fillText('$'+v.toLocaleString(),pad.left-8,y+4);
+  });
+
+  // x labels
+  ctx.textAlign='center';ctx.fillStyle='rgba(136,136,136,0.8)';ctx.font='10px JetBrains Mono,monospace';
+  for(var i=0;i<pts;i++){
+    var x=pad.left+(i/(chartData.length-1))*cW;
+    ctx.fillText(chartLabels[i],x,H-pad.bottom+18);
+  }
+
+  // area
+  var grad=ctx.createLinearGradient(0,pad.top,0,pad.top+cH);
+  grad.addColorStop(0,'rgba(201,168,76,0.25)');
+  grad.addColorStop(1,'rgba(201,168,76,0.02)');
+  ctx.beginPath();
+  for(var i=0;i<pts;i++){
+    var x=pad.left+(i/(chartData.length-1))*cW;
+    var y=pad.top+cH-(chartData[i]/maxV)*cH;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  var lx=pad.left+((pts-1)/(chartData.length-1))*cW;
+  ctx.lineTo(lx,pad.top+cH);ctx.lineTo(pad.left,pad.top+cH);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+
+  // line
+  ctx.beginPath();ctx.strokeStyle='#C9A84C';ctx.lineWidth=2.5;ctx.lineJoin='round';
+  for(var i=0;i<pts;i++){
+    var x=pad.left+(i/(chartData.length-1))*cW;
+    var y=pad.top+cH-(chartData[i]/maxV)*cH;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // dots
+  for(var i=0;i<pts;i++){
+    var x=pad.left+(i/(chartData.length-1))*cW;
+    var y=pad.top+cH-(chartData[i]/maxV)*cH;
+    ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle='#C9A84C';ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fillStyle='#0d0d0d';ctx.fill();
+  }
+
+  // current label
+  if(pts>0){
+    var lv=chartData[pts-1];
+    var lxp=pad.left+((pts-1)/(chartData.length-1))*cW;
+    var lyp=pad.top+cH-(lv/maxV)*cH;
+    ctx.fillStyle='#C9A84C';ctx.font='bold 11px JetBrains Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('$'+lv.toLocaleString(),lxp,lyp-12);
+  }
+}
+
+function resizeChart(){
+  canvas.width=canvas.offsetWidth||800;
+  canvas.height=300;
+  drawChart(chartProg);
+}
+
+ScrollTrigger.create({
+  trigger:'#bankroll',start:'top 65%',
+  onEnter:function(){
+    if(chartStarted)return;chartStarted=true;
+    gsap.to({v:0},{v:1,duration:2.5,ease:'power2.inOut',
+      onUpdate:function(){chartProg=this.targets()[0].v;drawChart(chartProg);}
+    });
+  }
+});
+window.addEventListener('resize',resizeChart);
+resizeChart();
+
+// ── PRICING TOGGLE ────────────────────────────────────────────
+var prices={apex:99,dangerous:49,armed:19};
+var isAnnual=false;
+
+function updatePrices(){
+  ['apex','dangerous','armed'].forEach(function(t){
+    var mo=prices[t];
+    var price=isAnnual?Math.round(mo*0.8):mo;
+    document.getElementById('price-'+t).textContent=price;
+    document.getElementById('note-'+t).textContent=isAnnual?'$'+(price*12)+'/yr \u00b7 Save $'+(mo*12-price*12):'';
+  });
+  document.getElementById('monthlyLabel').classList.toggle('active',!isAnnual);
+  document.getElementById('annualLabel').classList.toggle('active',isAnnual);
+  document.getElementById('priceToggle').classList.toggle('annual',isAnnual);
+}
+
+document.getElementById('priceToggle').addEventListener('click',function(){isAnnual=!isAnnual;updatePrices();});
+document.getElementById('annualLabel').addEventListener('click',function(){isAnnual=true;updatePrices();});
+document.getElementById('monthlyLabel').addEventListener('click',function(){isAnnual=false;updatePrices();});
+
+// ── CLOSING CARDS ─────────────────────────────────────────────
+ScrollTrigger.create({
+  trigger:'#closing',start:'top 65%',
+  onEnter:function(){
+    gsap.to('#closingCards .closing-card',{opacity:1,y:0,stagger:0.15,duration:0.8,ease:'back.out(1.4)'});
+    gsap.from('.closing-question',{opacity:0,y:20,duration:0.8,delay:0.8});
+    gsap.from('.closing-title',{opacity:0,y:20,duration:0.8,delay:1.1});
+    gsap.from('.closing-sub',{opacity:0,y:20,duration:0.8,delay:1.4});
+    gsap.from('.closing-cta-wrap',{opacity:0,y:20,duration:0.8,delay:1.7});
+  }
+});
+
+// ── SCROLL REVEALS ────────────────────────────────────────────
+gsap.utils.toArray('.feature-item').forEach(function(el,i){
+  gsap.from(el,{scrollTrigger:{trigger:el,start:'top 85%'},x:-20,opacity:0,duration:0.6,delay:i*0.1,ease:'power2.out'});
+});
+gsap.from('.scout-report-big',{scrollTrigger:{trigger:'#features',start:'top 65%'},x:30,opacity:0,duration:0.8,ease:'power2.out'});
+gsap.from('.section-center',{scrollTrigger:{trigger:'#features',start:'top 70%'},y:30,opacity:0,duration:0.8,ease:'power2.out'});
+gsap.utils.toArray('.price-card').forEach(function(el,i){
+  gsap.from(el,{scrollTrigger:{trigger:el,start:'top 88%'},y:30,opacity:0,duration:0.6,delay:i*0.15,ease:'power2.out'});
+});
+</script>
+</body>
+</html>
